@@ -45,7 +45,7 @@ await page.click(".long-word-row .familiar");
 await page.click(".long-word-row .remove");
 await new Promise((resolve) => setTimeout(resolve, 250));
 const planId = await page.evaluate(
-  () => JSON.parse(localStorage.getItem("shici.vocabulary.data.v4")).activePlanId
+  () => JSON.parse(localStorage.getItem("shici.vocabulary.data.v5")).activePlanId
 );
 
 await page.click(".long-study-header .round-icon-button");
@@ -77,7 +77,7 @@ if (!Object.values(backup.books[planId].progress).some((item) => item.status ===
 await clickButton("清空当前词库的学习进度");
 await new Promise((resolve) => setTimeout(resolve, 220));
 const cleared = await page.evaluate((activePlanId) => {
-  const data = JSON.parse(localStorage.getItem("shici.vocabulary.data.v4"));
+  const data = JSON.parse(localStorage.getItem("shici.vocabulary.data.v5"));
   return {
     dailyReading: data.dailyReading.length,
     removed: data.books[activePlanId].hardDeletedIds.length
@@ -91,7 +91,7 @@ const input = await page.$('input[type="file"]');
 await input.uploadFile(backupPath);
 await new Promise((resolve) => setTimeout(resolve, 300));
 const restored = await page.evaluate(() =>
-  JSON.parse(localStorage.getItem("shici.vocabulary.data.v4"))
+  JSON.parse(localStorage.getItem("shici.vocabulary.data.v5"))
 );
 if (!restored.dailyReading.length || !restored.books[planId].hardDeletedIds.length) {
   throw new Error("Backup restore is incomplete");

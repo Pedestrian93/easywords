@@ -12,8 +12,9 @@ import type {
   WordStatus
 } from "../types";
 
-export const STORAGE_KEY = "shici.vocabulary.data.v4";
+export const STORAGE_KEY = "shici.vocabulary.data.v5";
 export const LEGACY_STORAGE_KEYS = [
+  "shici.vocabulary.data.v4",
   "shici.vocabulary.data.v3",
   "shici.vocabulary.data.v2"
 ];
@@ -83,9 +84,9 @@ function makePlan(book: Book, id = `plan-${book.id}`): StudyPlan {
 
 export function createInitialData(): AppData {
   const now = new Date().toISOString();
-  const plans = books.map((book) => makePlan(book));
+  const plans = [makePlan(books[0])];
   return {
-    version: 4,
+    version: 5,
     activePlanId: plans[0].id,
     plans,
     settings: { ...DEFAULT_SETTINGS },
@@ -420,13 +421,13 @@ function normalizeProgress(value: unknown): Record<string, WordProgress> {
 export function restoreData(value: unknown): AppData | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Record<string, unknown>;
-  if (![2, 3, 4].includes(Number(candidate.version))) return null;
+  if (![2, 3, 4, 5].includes(Number(candidate.version))) return null;
   if (!Array.isArray(candidate.history)) return null;
   const rawStates = asRecord(candidate.books);
   if (!Object.keys(rawStates).length) return null;
   const rawSettings = asRecord(candidate.settings);
   const legacyMode = rawSettings.defaultMode === "memory" ? "memory" : "reading";
-  const isV4 = candidate.version === 4 && Array.isArray(candidate.plans);
+  const isV4 = Number(candidate.version) >= 4 && Array.isArray(candidate.plans);
 
   let plans: StudyPlan[] = [];
   if (isV4) {
@@ -579,7 +580,7 @@ export function restoreData(value: unknown): AppData | null {
         : plans[0].id;
   const now = new Date().toISOString();
   return {
-    version: 4,
+    version: 5,
     activePlanId: requestedPlanId,
     plans,
     settings: {

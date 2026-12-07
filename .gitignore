@@ -6,3 +6,6 @@ dist
 vite.config.js
 vite.config.d.ts
 .vercel
+# Unlicensed local COCA snapshots; not redistributed
+/data/sources/COCA_20000.txt
+/data/sources/COCA_with_translation.txt

@@ -161,12 +161,6 @@ export function LongListView({
     }, 120);
   };
 
-  const progressPercent = words.length
-    ? Math.min(100, ((visibleIndex + 1) / words.length) * 100)
-    : 0;
-  const familiarCount = words.filter(
-    (word) => statusOf(study, word.id).status === "familiar"
-  ).length;
   const todayReading = getTodayReading(dailyReading, planId);
   const todayWords = todayReading?.wordsRead ?? 0;
   const dailyProgress = Math.min(
@@ -182,45 +176,38 @@ export function LongListView({
         </button>
         <div className="long-study-title">
           <strong>{book.title}</strong>
-          <span>自动保存阅读位置 · 第 {study.currentRound} 轮</span>
+          <span>
+            第 {words.length ? visibleIndex + 1 : 0} / {words.length} 词 · 自动保存
+          </span>
         </div>
-        <div className="mode-switch">
-          <button
-            className={mode === "reading" ? "active" : ""}
-            type="button"
-            onClick={() => {
-              setMode("reading");
-              onChangeMode("reading");
-            }}
-          >
-            <Eye size={16} />
-            阅读
-          </button>
-          <button
-            className={mode === "memory" ? "active" : ""}
-            type="button"
-            onClick={() => {
-              setMode("memory");
-              onChangeMode("memory");
-            }}
-          >
-            <EyeOff size={16} />
-            自测
-          </button>
-        </div>
-      </header>
-
-      <section className="scroll-progress-card">
-        <div className="scroll-progress-copy">
-          <div>
-            <p className="eyebrow">
-              {mode === "reading" ? "阅读模式 · 释义常显" : "自测模式 · 点击单词显义"}
-            </p>
-            <h1>当前进度：第 {words.length ? visibleIndex + 1 : 0} 个词</h1>
+        <div className="long-study-tools">
+          <div className="mode-switch">
+            <button
+              className={mode === "reading" ? "active" : ""}
+              type="button"
+              onClick={() => {
+                setMode("reading");
+                onChangeMode("reading");
+              }}
+            >
+              <Eye size={16} />
+              阅读
+            </button>
+            <button
+              className={mode === "memory" ? "active" : ""}
+              type="button"
+              onClick={() => {
+                setMode("memory");
+                onChangeMode("memory");
+              }}
+            >
+              <EyeOff size={16} />
+              自测
+            </button>
           </div>
-          <div className="scroll-progress-count">
+          <div className="compact-daily-progress" title={`今日 ${todayWords} / ${dailyWordGoal} 词`}>
             <div
-              className="daily-goal-ring"
+              className="daily-goal-ring compact"
               style={
                 {
                   "--daily-progress": `${dailyProgress * 3.6}deg`
@@ -229,24 +216,10 @@ export function LongListView({
             >
               <span>{todayWords}</span>
             </div>
-            <div className="daily-goal-copy">
-              <strong>/ {dailyWordGoal}</strong>
-              <span>今日目标</span>
-            </div>
+            <span>/ {dailyWordGoal}</span>
           </div>
         </div>
-        <div className="scroll-progress-track">
-          <span style={{ width: `${progressPercent}%` }} />
-        </div>
-        <div className="scroll-progress-meta">
-          <span>
-            今日 {todayWords} / {dailyWordGoal} 词 · 按视图内第一个词记录
-          </span>
-          <span>
-            {familiarCount} 个已熟悉 · {(study.hardDeletedIds ?? []).length} 个已移除
-          </span>
-        </div>
-      </section>
+      </header>
 
       <div className="virtual-list" ref={scrollRef} onScroll={handleScroll}>
         <div

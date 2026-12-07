@@ -4,10 +4,10 @@ import type { Book } from "../types";
 export const books = rawData.books as Book[];
 export const bookMap = new Map(books.map((book) => [book.id, book]));
 export const vocabularySource = {
-  name: "cd155/collins-vocabulary",
-  url: "https://github.com/cd155/collins-vocabulary",
-  license: "MIT License",
-  description: " Collins 星级词汇，包含音标与中文释义。"
+  name: "COCA 20K + Collins/ECDICT",
+  url: "https://github.com/mahavivo/english-wordlists",
+  license: "COCA ranking · MIT definitions",
+  description: "COCA 词频排序，中文释义和音标优先来自 MIT 许可的 Collins/ECDICT。"
 };
 
 export function getBook(bookId: string): Book {

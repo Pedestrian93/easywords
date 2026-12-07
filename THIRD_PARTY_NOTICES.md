@@ -4,6 +4,7 @@
 
 - Project: [cd155/collins-vocabulary](https://github.com/cd155/collins-vocabulary)
 - Used material: selected word, phonetic, and Chinese definition records from the 5-star, 4-star, and 3-star word lists
+- Local source snapshot: `data/sources/collins.csv`
 - License: MIT
 
 ```text
@@ -59,3 +60,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## COCA 20K word ordering
+
+- Project: https://github.com/mahavivo/english-wordlists
+- Used material: COCA frequency ordering snapshots
+- Local files:
+  - `data/sources/COCA_20000.txt`
+  - `data/sources/COCA_with_translation.txt`
+- The upstream repository does not declare a license. These files are currently
+  included only for development and must be replaced or licensed before public
+  redistribution.

@@ -91,7 +91,7 @@ export interface StudyPlan {
 }
 
 export interface AppData {
-  version: 4;
+  version: 5;
   activePlanId: string;
   plans: StudyPlan[];
   settings: StudySettings;

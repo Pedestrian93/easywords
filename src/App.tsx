@@ -9,7 +9,7 @@ import { ManageBookModal } from "./components/ManageBookModal";
 import { PlansView } from "./components/PlansView";
 import { SettingsView } from "./components/SettingsView";
 import { Toast, type ToastState } from "./components/Toast";
-import { getBook } from "./data";
+import { bookMap, getBook } from "./data";
 import {
   STORAGE_KEY,
   activeWordIds,
@@ -49,19 +49,23 @@ function App() {
   const [settingsPlanId, setSettingsPlanId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const currentData = Array.isArray(data.plans) ? data : loadData();
+  const dataCompatible =
+    Array.isArray(data.plans) &&
+    data.plans.length > 0 &&
+    data.plans.every((plan) => bookMap.has(plan.bookId));
+  const currentData = dataCompatible ? data : loadData();
 
   const activePlan = useMemo(() => getActivePlan(currentData)!, [currentData]);
   const book = useMemo(() => getBook(activePlan.bookId), [activePlan.bookId]);
   const study = currentData.books[activePlan.id];
 
   useEffect(() => {
-    if (!Array.isArray(data.plans)) {
+    if (!dataCompatible) {
       setData(loadData());
       return;
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
+  }, [data, dataCompatible]);
 
   useEffect(() => {
     const handleInstallPrompt = (event: Event) => {

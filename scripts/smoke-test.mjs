@@ -29,7 +29,7 @@ const clickButton = async (text) => {
 };
 
 const readData = () =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("shici.vocabulary.data.v4")));
+  page.evaluate(() => JSON.parse(localStorage.getItem("shici.vocabulary.data.v5")));
 
 await page.goto("http://127.0.0.1:5173/", { waitUntil: "networkidle0" });
 await page.evaluate(() => localStorage.clear());
@@ -76,7 +76,7 @@ if (data.books[originalPlanId].hardDeletedIds.length !== 1) {
 await page.click(".long-study-header .round-icon-button");
 await clickButton("计划");
 const planCards = await page.$$(".plan-card");
-if (planCards.length !== 3) throw new Error("Initial plans were not created");
+if (planCards.length !== 1) throw new Error("Initial plan was not created");
 
 await page.click(".plan-card:first-child .plan-actions .icon-button");
 await new Promise((resolve) => setTimeout(resolve, 150));
@@ -106,15 +106,15 @@ await page.click(".create-plan-option:first-child");
 await new Promise((resolve) => setTimeout(resolve, 200));
 await clickButton("完成");
 data = await readData();
-if (data.plans.length !== 4) throw new Error("New plan was not created");
-if (data.plans.filter((plan) => plan.bookId === "core").length !== 2) {
+if (data.plans.length !== 2) throw new Error("New plan was not created");
+if (data.plans.filter((plan) => plan.bookId === originalPlan.bookId).length !== 2) {
   throw new Error("Same vocabulary should support multiple plans");
 }
 
 await page.click(".plan-card:last-child .plan-actions .danger");
 await new Promise((resolve) => setTimeout(resolve, 250));
 data = await readData();
-if (data.plans.length !== 3) throw new Error("Plan was not deleted");
+if (data.plans.length !== 1) throw new Error("Plan was not deleted");
 if (data.activePlanId !== originalPlanId) {
   throw new Error("Deleting active plan did not fall back to an existing plan");
 }

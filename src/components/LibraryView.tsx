@@ -28,7 +28,7 @@ export function LibraryView({ onCreatePlan, onOpenData }: LibraryViewProps) {
         <div className="library-heading-actions">
           <span className="source-chip">
             <BookOpen size={16} />
-            MIT License
+            COCA 1K–15K
           </span>
           <button className="source-chip" type="button" onClick={onOpenData}>
             <Database size={16} />
@@ -73,7 +73,7 @@ function VocabularyBookCard({
     <article className="book-card vocabulary-book-card" style={style}>
       <div className="book-cover">
         <span className="book-cover-index">
-          {book.id === "core" ? "A" : book.id === "growth" ? "B" : "C"}
+          {book.level}
         </span>
         <span className="book-cover-level">{book.level}</span>
         <div className="cover-lines" aria-hidden="true">

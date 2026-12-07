@@ -4,7 +4,7 @@
 
 ## 当前功能
 
-- 3 本固定开源词库，每本 100 词：核心高频、进阶表达、阅读扩展
+- 15 个 COCA 词频台阶，每个台阶严格 1,000 词，共 15,000 词
 - 词库与学习计划分离；同一本词库可以建立多个独立计划
 - 学习计划支持切换、新建、选择词库和删除
 - 默认阅读模式：释义常显
@@ -39,7 +39,7 @@ npm run preview
 所有数据保存在当前浏览器的 `localStorage`，键名为：
 
 ```text
-shici.vocabulary.data.v4
+shici.vocabulary.data.v5
 ```
 
 设置页的“导出完整备份”会下载一个 JSON 文件，包含：
@@ -58,19 +58,22 @@ shici.vocabulary.data.v4
 ```text
 src/
   components/       页面与交互组件
-  data/books.json   3 x 100 词演示数据
+  data/books.json   15 x 1,000 词 COCA 分级数据
   lib/study.ts      轮次、长列表顺序、滚动进度、持久化和备份逻辑
   types.ts          数据模型
 scripts/
-  generate-demo-vocab.mjs  从开源词表重新生成演示数据
+  generate_coca_vocab.py   从本地词表快照生成 COCA 分级数据
   smoke-test.mjs           浏览器核心流程冒烟测试
 ```
 
-重新生成演示词表：
+重新生成 COCA 分级词表：
 
 ```bash
-node scripts/generate-demo-vocab.mjs
+python3 scripts/generate_coca_vocab.py
 ```
+
+生成脚本需要本地 `data/sources/` 中的 Collins/ECDICT 词典快照和 COCA
+词频快照。COCA 原始快照没有明确再分发许可，因此不随仓库发布。
 
 ## 词库来源与许可
 

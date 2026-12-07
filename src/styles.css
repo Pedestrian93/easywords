@@ -1311,7 +1311,9 @@ p {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: min(58vh, 520px);
   padding: 20px 24px;
+  overflow-y: auto;
 }
 
 .create-plan-option {
@@ -2463,6 +2465,42 @@ p {
 .long-study-title span {
   color: var(--muted);
   font-size: 9px;
+}
+
+.long-study-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.compact-daily-progress {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+}
+
+.compact-daily-progress > span {
+  color: var(--muted);
+  font-family: Georgia, serif;
+  font-size: 9px;
+}
+
+.daily-goal-ring.compact {
+  width: 39px;
+  height: 39px;
+}
+
+.daily-goal-ring.compact::before {
+  width: 30px;
+  height: 30px;
+}
+
+.daily-goal-ring.compact span {
+  font-size: 11px;
 }
 
 .scroll-progress-card {
@@ -4213,7 +4251,12 @@ p {
     grid-template-columns: 40px 1fr;
   }
 
-  .long-study-header .mode-switch {
+  .long-study-tools {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .long-study-tools .mode-switch {
     grid-column: 1 / -1;
     justify-self: stretch;
     display: grid;

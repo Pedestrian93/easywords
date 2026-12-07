@@ -60,10 +60,10 @@ const inspectViewport = async (width, height) => {
 
   await clickButton("词库");
   const cards = await page.$$eval(".book-card", (items) => items.length);
-  if (cards !== 3) throw new Error(`${result.viewport} should show 3 book cards`);
+  if (cards !== 15) throw new Error(`${result.viewport} should show 15 COCA book cards`);
   await clickButton("计划");
   const plans = await page.$$eval(".plan-card", (items) => items.length);
-  if (plans !== 3) throw new Error(`${result.viewport} should show 3 plan cards`);
+  if (plans !== 1) throw new Error(`${result.viewport} should show 1 plan card`);
   await page.click(".plan-card:first-child .plan-actions .icon-button");
   if (!(await page.$(".book-settings-modal"))) {
     throw new Error(`${result.viewport} plan settings modal missing`);
