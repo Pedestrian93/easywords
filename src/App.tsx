@@ -18,8 +18,8 @@ import {
   deletePlan,
   getActivePlan,
   getPlan,
-  hardDeleteWord,
   loadData,
+  markWordKnown,
   resetPlanProgress,
   restoreData,
   startNextRound,
@@ -37,14 +37,64 @@ import type {
   WordStatus
 } from "./types";
 
+const APP_NAME = "佳词";
+const APP_NAME_EN = "JiaWords";
+const LAST_ROUTE_KEY = "jiawords.lastRoute";
+
+function routeFromHash(hash: string): { view: ViewName; planId?: string } | null {
+  const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "");
+  if (!path || path === "today") return { view: "home" };
+  if (path === "plans") return { view: "plans" };
+  if (path === "library") return { view: "library" };
+  if (path === "history") return { view: "history" };
+  if (path === "data") return { view: "settings" };
+  if (path.startsWith("study/")) {
+    return { view: "study", planId: decodeURIComponent(path.slice(6)) };
+  }
+  return null;
+}
+
+function initialRoute(): { view: ViewName; planId?: string } {
+  const fromHash = window.location.hash ? routeFromHash(window.location.hash) : null;
+  if (fromHash) return fromHash;
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_ROUTE_KEY) ?? "null") as {
+      view?: ViewName;
+      planId?: string;
+    } | null;
+    if (saved?.view) return { view: saved.view, planId: saved.planId };
+  } catch {
+    // Ignore malformed route state.
+  }
+  return { view: "home" };
+}
+
+function routeFor(view: ViewName, planId: string): string {
+  if (view === "study") return `#/study/${encodeURIComponent(planId)}`;
+  if (view === "settings") return "#/data";
+  if (view === "home") return "#/today";
+  return `#/${view}`;
+}
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
 function App() {
-  const [data, setData] = useState<AppData>(() => loadData());
-  const [view, setView] = useState<ViewName>("home");
+  const [launchRoute] = useState(initialRoute);
+  const [data, setData] = useState<AppData>(() => {
+    const loaded = loadData();
+    return launchRoute.planId && getPlan(loaded, launchRoute.planId)
+      ? switchPlan(loaded, launchRoute.planId)
+      : loaded;
+  });
+  const [view, setView] = useState<ViewName>(() => {
+    if (launchRoute.view === "study" && !getPlan(data, launchRoute.planId ?? "")) {
+      return "home";
+    }
+    return launchRoute.view;
+  });
   const [managePlanId, setManagePlanId] = useState<string | null>(null);
   const [settingsPlanId, setSettingsPlanId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -68,6 +118,36 @@ function App() {
   }, [data, dataCompatible]);
 
   useEffect(() => {
+    const route = routeFor(view, activePlan.id);
+    if (window.location.hash !== route) {
+      window.history.replaceState(null, "", route);
+    }
+    localStorage.setItem(
+      LAST_ROUTE_KEY,
+      JSON.stringify({ view, planId: activePlan.id })
+    );
+  }, [activePlan.id, view]);
+
+  useEffect(() => {
+    const restoreRoute = () => {
+      const route = routeFromHash(window.location.hash);
+      if (!route) return;
+      if (route.planId) {
+        setData((current) =>
+          getPlan(current, route.planId!) ? switchPlan(current, route.planId!) : current
+        );
+      }
+      setView(route.view);
+    };
+    window.addEventListener("popstate", restoreRoute);
+    window.addEventListener("hashchange", restoreRoute);
+    return () => {
+      window.removeEventListener("popstate", restoreRoute);
+      window.removeEventListener("hashchange", restoreRoute);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as BeforeInstallPromptEvent);
@@ -84,12 +164,12 @@ function App() {
 
   useEffect(() => {
     const titles: Record<ViewName, string> = {
-      home: "拾词 · 列表背单词",
-      plans: "学习计划 · 拾词",
-      library: "词库 · 拾词",
-      history: "学习记录 · 拾词",
-      settings: "数据与备份 · 拾词",
-      study: "学习 · 拾词"
+      home: `${APP_NAME} · ${APP_NAME_EN}`,
+      plans: `学习计划 · ${APP_NAME}`,
+      library: `词库 · ${APP_NAME}`,
+      history: `学习记录 · ${APP_NAME}`,
+      settings: `数据与备份 · ${APP_NAME}`,
+      study: `学习 · ${APP_NAME}`
     };
     document.title = titles[view];
   }, [view]);
@@ -133,7 +213,11 @@ function App() {
   const handleMark = (wordId: string, status: WordStatus) => {
     const targetPlanId = activePlan.id;
     const previous = statusOf(study, wordId).status;
-    setData((current) => updateWordStatus(current, wordId, status, targetPlanId));
+    setData((current) =>
+      status === "familiar"
+        ? markWordKnown(current, wordId, targetPlanId)
+        : updateWordStatus(current, wordId, status, targetPlanId)
+    );
     if (status === "deleted" && previous !== "deleted") {
       const word = book.words.find((item) => item.id === wordId)?.word ?? "这个词";
       showToast(`${word} 已删除，完成本份后不再出现`, "撤销", () => {
@@ -157,7 +241,7 @@ function App() {
     const exportData = {
       ...data,
       exportedAt: new Date().toISOString(),
-      app: "拾词",
+      app: APP_NAME_EN,
       storageVersion: data.version
     };
     const blob = new Blob([JSON.stringify(exportData, null, 2)], {
@@ -166,7 +250,7 @@ function App() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `shici-backup-${dateKey()}.json`;
+    anchor.download = `jiawords-backup-${dateKey()}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -202,7 +286,7 @@ function App() {
     if (installPrompt) {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") showToast("拾词已添加到你的设备");
+      if (choice.outcome === "accepted") showToast(`${APP_NAME}已添加到你的设备`);
       setInstallPrompt(null);
       return;
     }
@@ -222,12 +306,6 @@ function App() {
     if (!managePlanId) return;
     setData((current) => updateWordStatus(current, wordId, "new", managePlanId));
     showToast("单词已恢复到未掌握");
-  };
-
-  const handleHardDelete = (wordId: string) => {
-    const word = book.words.find((item) => item.id === wordId)?.word ?? "这个词";
-    setData((current) => hardDeleteWord(current, wordId, current.activePlanId));
-    showToast(`${word} 已彻底删除`);
   };
 
   const handleReadingProgress = (
@@ -322,7 +400,6 @@ function App() {
           study={study}
           onChangeMode={handleModeChange}
           onBack={() => setView("home")}
-          onHardDelete={handleHardDelete}
           onMark={handleMark}
           onProgress={(scrollTop, visibleIndex) =>
             handleReadingProgress(activePlan.id, scrollTop, visibleIndex)

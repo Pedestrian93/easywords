@@ -9,3 +9,6 @@ vite.config.d.ts
 # Unlicensed local COCA snapshots; not redistributed
 /data/sources/COCA_20000.txt
 /data/sources/COCA_with_translation.txt
+/data/sources/en_US.txt
+/data/sources/awl_570.txt
+/data/sources/avl_keys.js

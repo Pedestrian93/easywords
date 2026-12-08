@@ -125,7 +125,7 @@ export function SettingsView({
             <p className="eyebrow">APP-LIKE</p>
             <h3>装到桌面，离线也能背。</h3>
             <p>
-              拾词是 PWA。安装后可以全屏打开，断网时词库和本地进度仍然可用。
+              佳词是 PWA。安装后可以全屏打开，断网时词库和本地进度仍然可用。
             </p>
           </div>
           <button className="soft-button" type="button" onClick={onInstall}>

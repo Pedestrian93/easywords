@@ -89,16 +89,53 @@ word,stars,phonetic,translation,tags,bnc,frq
 - `data/sources/COCA_with_translation.txt`
   - SHA-256：`e81077b0bcbc08804244b21b18335783b39809150620e662d5faec49a85e9642`
 - `data/sources/collins.csv`
+- `data/sources/en_US.txt`
+  - 美式 IPA，来源：https://github.com/open-dict-data/ipa-dict
+  - MIT License
+  - SHA-256：`2af6f154a5c363275f052d1f85acedef38ed185ca9745aa4314be77f6b70de67`
 
 生成规则：
 
 1. COCA 原表按首次出现去除大小写重复词。
 2. 去重后严格按顺序每 1,000 个词切一段，共 15 段。
-3. 释义和音标优先从 MIT 许可的 Collins/ECDICT 表匹配。
-4. COCA 补充表用于补足 Collins 未覆盖的释义。
-5. 仍有 47 个词缺少可靠中文释义，暂时标记为“释义待补充”。
+3. 音标只使用 `ipa-dict` 的 `en_US` 美式 IPA。
+   `en_US` 为 CMUdict 派生的 General American 标注。为贴近学习词典，
+   构建时执行以下显示规范化：
+   - `ɹ → r`
+   - `ɝ → ɜr`
+   - `ɚ → ər`
+   - `ɫ → l`
+   - `ɡ → g`
+   - 单音节词移除多余重音符号
+4. 释义优先从 MIT 许可的 Collins/ECDICT 表匹配。
+5. COCA 补充表用于补足 Collins 未覆盖的释义。
+6. 仍有 47 个词缺少可靠中文释义，暂时标记为“释义待补充”。
+7. 有 360 个词在美式 IPA 表中没有匹配，界面显示“—”，不使用英式或其他地区音标兜底。
 
 注意：`mahavivo/english-wordlists` 没有声明明确许可证。当前 COCA 排序文件仅作为开发阶段的数据快照；如果公开分发或商业化，应替换为确认许可的 COCA 数据或取得授权。
+
+## 场景词库
+
+当前应用共提供 22 个词库：
+
+| 词库 | 词数 | 来源 |
+|---|---:|---|
+| COCA 1K–15K | 15 × 1,000 | COCA 20K 排序 |
+| CET-4 | 3,624 | Collins/ECDICT 考试标签 |
+| CET-6 | 4,859 | Collins/ECDICT 考试标签 |
+| IELTS | 4,284 | Collins/ECDICT 考试标签 |
+| TOEFL | 5,060 | Collins/ECDICT 考试标签 |
+| GRE | 4,143 | Collins/ECDICT 考试标签 |
+| AWL | 570 | Academic Word List / Simple Wiktionary |
+| AVL | 6,793 | Academic Vocabulary List 开放词形 |
+
+所有词库共享同一个词条目录，不重复保存释义、音标和考试标签。当前唯一词条数为 18,665，生产构建主文件约 3.9 MB，gzip 后约 1.1 MB；PWA 预缓存总量约 3.9 MB。
+
+AWL 词目来源：
+https://simple.wiktionary.org/wiki/Wiktionary:Academic_word_list
+
+AVL 词形来源：
+https://github.com/lpmi-13/avl-api
 
 ## 其他候选
 

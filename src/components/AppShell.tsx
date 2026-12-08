@@ -31,8 +31,8 @@ export function AppShell({ currentView, children, onNavigate }: AppShellProps) {
             <BookOpenText size={22} strokeWidth={2.2} />
           </span>
           <span>
-            <strong>拾词</strong>
-            <small>LIST & LEARN</small>
+            <strong>佳词</strong>
+            <small>JiaWords</small>
           </span>
         </button>
 
@@ -62,7 +62,7 @@ export function AppShell({ currentView, children, onNavigate }: AppShellProps) {
         </div>
 
         <div className="sidebar-footer">
-          <span className="avatar">拾</span>
+          <span className="avatar">佳</span>
           <span>
             <strong>我的单词本</strong>
             <small>本地学习档案</small>
@@ -75,7 +75,10 @@ export function AppShell({ currentView, children, onNavigate }: AppShellProps) {
           <span className="brand-mark" aria-hidden="true">
             <BookOpenText size={18} strokeWidth={2.2} />
           </span>
-          <strong>拾词</strong>
+          <span>
+            <strong>佳词</strong>
+            <small>JiaWords</small>
+          </span>
         </button>
         <span className="local-badge">
           <span />

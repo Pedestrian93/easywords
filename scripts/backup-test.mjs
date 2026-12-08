@@ -41,9 +41,8 @@ await page.evaluate(() => {
   list.dispatchEvent(new Event("scroll", { bubbles: true }));
 });
 await new Promise((resolve) => setTimeout(resolve, 600));
-await page.click(".long-word-row .familiar");
-await page.click(".long-word-row .remove");
-await new Promise((resolve) => setTimeout(resolve, 250));
+await page.click(".long-word-row .known");
+await new Promise((resolve) => setTimeout(resolve, 3400));
 const planId = await page.evaluate(
   () => JSON.parse(localStorage.getItem("shici.vocabulary.data.v5")).activePlanId
 );
@@ -67,9 +66,6 @@ if (!backup.dailyReading?.length) throw new Error("Exported scroll record is mis
 if (!backup.plans?.some((plan) => plan.id === planId)) {
   throw new Error("Exported plan metadata is missing");
 }
-if (!backup.books[planId].hardDeletedIds?.length) {
-  throw new Error("Exported hard-deleted word is missing");
-}
 if (!Object.values(backup.books[planId].progress).some((item) => item.status === "familiar")) {
   throw new Error("Exported familiar word is missing");
 }
@@ -80,10 +76,12 @@ const cleared = await page.evaluate((activePlanId) => {
   const data = JSON.parse(localStorage.getItem("shici.vocabulary.data.v5"));
   return {
     dailyReading: data.dailyReading.length,
-    removed: data.books[activePlanId].hardDeletedIds.length
+    familiar: Object.values(data.books[activePlanId].progress).filter(
+      (item) => item.status === "familiar"
+    ).length
   };
 }, planId);
-if (cleared.dailyReading !== 0 || cleared.removed !== 0) {
+if (cleared.dailyReading !== 0 || cleared.familiar !== 0) {
   throw new Error("Progress reset did not persist");
 }
 
@@ -93,7 +91,12 @@ await new Promise((resolve) => setTimeout(resolve, 300));
 const restored = await page.evaluate(() =>
   JSON.parse(localStorage.getItem("shici.vocabulary.data.v5"))
 );
-if (!restored.dailyReading.length || !restored.books[planId].hardDeletedIds.length) {
+if (
+  !restored.dailyReading.length ||
+  !Object.values(restored.books[planId].progress).some(
+    (item) => item.status === "familiar"
+  )
+) {
   throw new Error("Backup restore is incomplete");
 }
 
@@ -102,7 +105,9 @@ console.log(
     {
       exportedFile: files[0],
       dailyReadingRecords: restored.dailyReading.length,
-      hardDeletedWords: restored.books[planId].hardDeletedIds.length,
+      knownWords: Object.values(restored.books[planId].progress).filter(
+        (item) => item.status === "familiar"
+      ).length,
       familiarStateRestored: true
     },
     null,

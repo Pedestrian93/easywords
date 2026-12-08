@@ -28,7 +28,7 @@ export function LibraryView({ onCreatePlan, onOpenData }: LibraryViewProps) {
         <div className="library-heading-actions">
           <span className="source-chip">
             <BookOpen size={16} />
-            COCA 1K–15K
+            22 个词库
           </span>
           <button className="source-chip" type="button" onClick={onOpenData}>
             <Database size={16} />
@@ -96,12 +96,14 @@ function VocabularyBookCard({
           </div>
         </div>
 
-        <div className="book-meta">
-          <span>{book.words.length} 词</span>
-          <span>·</span>
-          <span>{book.level}</span>
-          <span>·</span>
-          <span>{book.source}</span>
+        <div className="book-summary">
+          <div className="book-word-count">
+            <strong>{book.words.length.toLocaleString()}</strong>
+          </div>
+          <div className="book-meta">
+            <span>{book.level}</span>
+            <span>{book.source}</span>
+          </div>
         </div>
 
         <div className="vocabulary-book-note">

@@ -29,7 +29,10 @@ const clickButton = async (text) => {
 const inspectViewport = async (width, height) => {
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
   await page.goto("http://127.0.0.1:5173/", { waitUntil: "networkidle0" });
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
   await page.reload({ waitUntil: "networkidle0" });
 
   const result = {
@@ -60,7 +63,7 @@ const inspectViewport = async (width, height) => {
 
   await clickButton("词库");
   const cards = await page.$$eval(".book-card", (items) => items.length);
-  if (cards !== 15) throw new Error(`${result.viewport} should show 15 COCA book cards`);
+  if (cards !== 22) throw new Error(`${result.viewport} should show 22 vocabulary cards`);
   await clickButton("计划");
   const plans = await page.$$eval(".plan-card", (items) => items.length);
   if (plans !== 1) throw new Error(`${result.viewport} should show 1 plan card`);

@@ -43,15 +43,50 @@ const renderedRows = await page.$$eval(".long-word-row", (rows) => rows.length);
 if (renderedRows < 3 || renderedRows >= 100) {
   throw new Error(`Expected a virtualized subset of rows, found ${renderedRows}`);
 }
-if ((await page.$$(".long-word-definition")).length === 0) {
+if ((await page.$$(".definition-senses")).length === 0) {
   throw new Error("Reading mode should show definitions by default");
 }
-await clickButton("自测");
-await page.click(".long-word-reveal");
-if ((await page.$$(".long-word-definition")).length !== 1) {
+if ((await page.$$(".definition-sense .sense-pos")).length === 0) {
+  throw new Error("Learning-dictionary sense labels are missing");
+}
+const phonetic = await page.$eval(".us-phonetic", (element) => ({
+  text: element.textContent?.replace(/\s+/g, " ").trim(),
+  fontSize: Number.parseFloat(getComputedStyle(element).fontSize)
+}));
+if (!phonetic.text?.startsWith("US") || phonetic.fontSize < 11.5) {
+  throw new Error(`US phonetic is missing or too small: ${JSON.stringify(phonetic)}`);
+}
+await page.click(".mode-eye-button");
+if ((await page.$$(".definition-reserved-line")).length === 0) {
+  throw new Error("Self-test mode should reserve one definition line");
+}
+const rowRectBeforeReveal = await page.$eval(".long-word-row", (row) => {
+  const rect = row.getBoundingClientRect();
+  return { top: rect.top, height: rect.height };
+});
+await page.click(".long-word-row");
+const rowRectAfterReveal = await page.$eval(".long-word-row", (row) => {
+  const rect = row.getBoundingClientRect();
+  return { top: rect.top, height: rect.height };
+});
+if (rowRectAfterReveal.height < rowRectBeforeReveal.height) {
+  throw new Error("Definition reveal should not shrink the row");
+}
+if ((await page.$$(".definition-senses")).length !== 1) {
   throw new Error("Definition did not reveal in self-test mode");
 }
-
+await page.click(".long-word-row");
+if ((await page.$$(".definition-senses")).length !== 0) {
+  throw new Error("Second click should hide the definition");
+}
+const rowRectAfterHide = await page.$eval(".long-word-row", (row) => {
+  const rect = row.getBoundingClientRect();
+  return { top: rect.top, height: rect.height };
+});
+if (Math.abs(rowRectAfterHide.height - rowRectBeforeReveal.height) > 1) {
+  throw new Error("Hiding the definition did not restore the one-line height");
+}
+await new Promise((resolve) => setTimeout(resolve, 160));
 await page.evaluate(() => {
   const list = document.querySelector(".virtual-list");
   list.scrollTop = list.scrollHeight * 0.55;
@@ -65,12 +100,141 @@ const originalPlan = data.plans.find((plan) => plan.id === originalPlanId);
 if (!originalPlan || data.books[originalPlanId].lastVisibleIndex <= 0) {
   throw new Error("Plan reading progress was not saved");
 }
+if (
+  !data.dailyReading.some(
+    (entry) => entry.planId === originalPlanId && entry.wordsRead > 0
+  )
+) {
+  throw new Error("Today's progress was not recorded against the active plan");
+}
 
-await page.click(".long-word-row .remove");
+const visibleWordBeforeEyeDoubleClick = await page.$$eval(
+  ".daily-word-range strong",
+  (elements) => Number(elements.at(-1)?.textContent)
+);
+await page.click(".mode-eye-button");
+await new Promise((resolve) => setTimeout(resolve, 60));
+await page.click(".mode-eye-button");
 await new Promise((resolve) => setTimeout(resolve, 250));
+const visibleWordAfterEyeDoubleClick = await page.$$eval(
+  ".daily-word-range strong",
+  (elements) => Number(elements.at(-1)?.textContent)
+);
+if (
+  Math.abs(visibleWordAfterEyeDoubleClick - visibleWordBeforeEyeDoubleClick) > 1
+) {
+  throw new Error(
+    `Double clicking eye reset the viewport: ${visibleWordBeforeEyeDoubleClick} -> ${visibleWordAfterEyeDoubleClick}`
+  );
+}
+
+const initialKnownWordId = await page.evaluate(() => {
+  const listTop = document.querySelector(".virtual-list")?.getBoundingClientRect().top ?? 0;
+  const row = [...document.querySelectorAll(".long-word-row")].find(
+    (item) => item.getBoundingClientRect().top >= listTop + 4
+  );
+  const button = row?.querySelector(".known");
+  if (!(button instanceof HTMLElement)) return null;
+  button.click();
+  return row?.getAttribute("data-word-id") ?? null;
+});
+if (!initialKnownWordId) throw new Error("No visible known button found");
+await new Promise((resolve) => setTimeout(resolve, 350));
 data = await readData();
-if (data.books[originalPlanId].hardDeletedIds.length !== 1) {
-  throw new Error("Hard delete was not saved in the plan");
+if (
+  !(await page.$(
+    `.long-word-row[data-word-id="${initialKnownWordId}"] button.known.pending`
+  ))
+) {
+  throw new Error("Known-word countdown is missing");
+}
+await page.click(
+  `.long-word-row[data-word-id="${initialKnownWordId}"] button.known.pending`
+);
+await new Promise((resolve) => setTimeout(resolve, 150));
+data = await readData();
+if (!(await page.$(".long-word-row .known:not(.pending)"))) {
+  throw new Error("Cancel known-word countdown failed");
+}
+const knownWordId = await page.evaluate(() => {
+  const listTop = document.querySelector(".virtual-list")?.getBoundingClientRect().top ?? 0;
+  const rows = [...document.querySelectorAll(".long-word-row")];
+  return rows.find((row) => row.getBoundingClientRect().top >= listTop + 4)
+    ?.getAttribute("data-word-id") ?? null;
+});
+if (!knownWordId) throw new Error("No visible word available for the known-word test");
+const knownQueueIndex = data.books[originalPlanId].queue.indexOf(knownWordId);
+const belowProbeId = data.books[originalPlanId].queue[knownQueueIndex + 1];
+const probeTopsBefore = await page.evaluate(
+  ({ knownId, belowId }) => {
+    const top = (id) =>
+      document
+        .querySelector(`.long-word-row[data-word-id="${id}"]`)
+        ?.getBoundingClientRect().top ?? null;
+    return {
+      known: top(knownId),
+      below: top(belowId)
+    };
+  },
+  { knownId: knownWordId, belowId: belowProbeId }
+);
+await page.evaluate((wordId) => {
+  window.__knownFlash = false;
+  window.__sawKnownPending = false;
+  const observer = new MutationObserver(() => {
+    const row = document.querySelector(
+      `.long-word-row[data-word-id="${wordId}"]`
+    );
+    if (!row) {
+      observer.disconnect();
+      return;
+    }
+    const pending = row.classList.contains("pending-known");
+    if (pending) window.__sawKnownPending = true;
+    if (window.__sawKnownPending && !pending && row.isConnected) {
+      window.__knownFlash = true;
+    }
+  });
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["class"],
+    subtree: true
+  });
+}, knownWordId);
+await page.click(`.long-word-row[data-word-id="${knownWordId}"] .known`);
+await new Promise((resolve) => setTimeout(resolve, 3400));
+if (await page.evaluate(() => window.__knownFlash)) {
+  throw new Error("Known word flashed back before being removed");
+}
+data = await readData();
+if (data.books[originalPlanId].progress[knownWordId]?.status !== "familiar") {
+  throw new Error("Known-word state was not saved after the countdown");
+}
+if (data.books[originalPlanId].queue.length !== 1000) {
+  throw new Error("Marking a word known changed the fixed list positions");
+}
+if (await page.$(`.long-word-row[data-word-id="${knownWordId}"]`)) {
+  throw new Error(`Known word ${knownWordId} is still visible`);
+}
+await new Promise((resolve) => setTimeout(resolve, 550));
+const probeTopsAfter = await page.evaluate(
+  ({ belowId }) => {
+    const top = (id) =>
+      document
+        .querySelector(`.long-word-row[data-word-id="${id}"]`)
+        ?.getBoundingClientRect().top ?? null;
+    return { below: top(belowId) };
+  },
+  { belowId: belowProbeId }
+);
+if (
+  probeTopsBefore.below !== null &&
+  probeTopsAfter.below !== null &&
+  probeTopsAfter.below >= probeTopsBefore.below - 40
+) {
+  throw new Error(
+    `A card below did not move up to close the gap: ${JSON.stringify({ before: probeTopsBefore, after: probeTopsAfter })}`
+  );
 }
 
 await page.click(".long-study-header .round-icon-button");
@@ -120,25 +284,43 @@ if (data.activePlanId !== originalPlanId) {
 }
 
 await clickButton("今日");
-const savedScrollTop = (await readData()).books[originalPlanId].scrollTop;
+const savedVisibleIndex = (await readData()).books[originalPlanId].lastVisibleIndex;
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 await page.reload({ waitUntil: "networkidle0" });
 const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
 if (bodyWidth > 390) throw new Error(`Mobile horizontal overflow: ${bodyWidth}px`);
 await clickButton("继续阅读");
-await new Promise((resolve) => setTimeout(resolve, 500));
-const restoredScrollTop = await page.$eval(
-  ".virtual-list",
-  (element) => Math.round(element.scrollTop)
+await new Promise((resolve) => setTimeout(resolve, 700));
+const restoredVisibleWord = await page.$eval(
+  ".long-study-title span",
+  (element) => Number(element.textContent?.match(/第\s*(\d+)/)?.[1])
 );
-if (Math.abs(restoredScrollTop - savedScrollTop) > 4) {
-  throw new Error("Plan reading position was not restored");
+if (restoredVisibleWord !== savedVisibleIndex + 1) {
+  throw new Error(
+    `Plan reading position was not restored: ${restoredVisibleWord} vs ${savedVisibleIndex + 1}`
+  );
 }
 const restoredMode = await page.$eval(
-  ".mode-switch button.active",
-  (element) => element.textContent?.trim()
+  ".mode-eye-button",
+  (element) => element.classList.contains("memory") ? "自测" : "阅读"
 );
 if (restoredMode !== "自测") throw new Error("Plan mode was not restored");
+const mobileHeaderHeight = await page.$eval(
+  ".long-study-header",
+  (element) => Math.round(element.getBoundingClientRect().height)
+);
+if (mobileHeaderHeight > 70) {
+  throw new Error(`Mobile study header is too tall: ${mobileHeaderHeight}px`);
+}
+await page.reload({ waitUntil: "networkidle0" });
+await new Promise((resolve) => setTimeout(resolve, 350));
+const restoredHash = await page.evaluate(() => window.location.hash);
+if (!restoredHash.startsWith("#/study/")) {
+  throw new Error(`Study route was not preserved: ${restoredHash}`);
+}
+if (!(await page.$(".virtual-list"))) {
+  throw new Error("Study page did not survive refresh");
+}
 
 if (errors.length) throw new Error(errors.join("\n"));
 console.log(
@@ -147,9 +329,10 @@ console.log(
       virtualizedRows: renderedRows,
       plansCreated: data.plans.length,
       planGoal: 42,
-      hardDeletedWords: 1,
-      restoredScrollTop,
+      knownWords: 1,
+      restoredVisibleWord,
       restoredMode,
+      restoredHash,
       mobileOverflow: false,
       consoleErrors: errors.length
     },

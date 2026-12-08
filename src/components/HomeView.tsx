@@ -41,8 +41,8 @@ export function HomeView({
   onChangeMode
 }: HomeViewProps) {
   const words = readingWordIds(book, study);
-  const total = words.length;
-  const todayReading = getTodayReading(data.dailyReading, book.id);
+  const total = study.queue.length;
+  const todayReading = getTodayReading(data.dailyReading, plan.id);
   const visibleIndex = todayReading?.visibleIndex ?? study.lastVisibleIndex;
   const position = total ? Math.min(total, Math.max(1, visibleIndex + 1)) : 0;
   const progress = total ? (position / total) * 100 : 0;
@@ -56,7 +56,8 @@ export function HomeView({
   const active = activeWordIds(book, study).length;
   const familiar = familiarWordIds(book, study).length;
   const streak = getStreak(data.dailyReading);
-  const currentMarker = Math.min(9, Math.floor(progress / 10));
+  const completedMarkers = progress >= 100 ? 10 : Math.min(9, Math.floor(progress / 10));
+  const currentMarker = progress >= 100 ? 10 : completedMarkers;
   const heroStyle = { "--book-accent": book.accent } as CSSProperties;
 
   return (
@@ -155,7 +156,7 @@ export function HomeView({
           <section className="plan-section">
             <div className="section-title-row">
               <div>
-                <p className="eyebrow">整本进度</p>
+                <p className="eyebrow">本轮阅读进度</p>
                 <h3>滚到哪里，今天就记录到哪里</h3>
               </div>
               <button className="text-button" type="button" onClick={onOpenLibrary}>
@@ -173,13 +174,15 @@ export function HomeView({
                     <span>{plan.name} · 阅读位置自动保存</span>
                   </div>
                 </div>
-                <span className="round-count">{Math.round(progress)}%</span>
+                <span className="round-count">
+                  {position} / {total} · {Math.round(progress)}%
+                </span>
               </div>
 
               <div className="day-track">
                 {Array.from({ length: 10 }, (_, index) => {
-                  const complete = index < currentMarker;
-                  const current = index === currentMarker;
+                  const complete = index < completedMarkers;
+                  const current = index === currentMarker && progress < 100;
                   return (
                     <div className="day-step" key={index}>
                       <span

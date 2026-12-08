@@ -12,6 +12,7 @@ import type {
   WordStatus
 } from "../types";
 
+// Keep the original storage namespace so existing learning progress survives the rebrand.
 export const STORAGE_KEY = "shici.vocabulary.data.v5";
 export const LEGACY_STORAGE_KEYS = [
   "shici.vocabulary.data.v4",
@@ -217,15 +218,41 @@ export function deletedWordIds(book: Book, study: BookStudy): string[] {
 }
 
 export function readingWordIds(book: Book, study: BookStudy): string[] {
+  return readingEntries(book, study).map((entry) => entry.wordId);
+}
+
+export interface ReadingEntry {
+  wordId: string;
+  position: number;
+}
+
+export interface ReadingSlot extends ReadingEntry {
+  hidden: boolean;
+}
+
+export function readingSlots(book: Book, study: BookStudy): ReadingSlot[] {
   const knownIds = new Set(book.words.map((word) => word.id));
   const removed = new Set(study.hardDeletedIds ?? []);
-  const queue = study.queue.filter(
-    (id) =>
-      knownIds.has(id) &&
-      !removed.has(id) &&
-      statusOf(study, id).status !== "deleted"
-  );
-  return queue.length ? queue : activeWordIds(book, study);
+  return study.queue
+    .map((wordId, position) => {
+      const status = statusOf(study, wordId).status;
+      return {
+        wordId,
+        position,
+        hidden:
+          !knownIds.has(wordId) ||
+          removed.has(wordId) ||
+          status === "deleted" ||
+          status === "familiar"
+      };
+    })
+    .filter((entry) => knownIds.has(entry.wordId));
+}
+
+export function readingEntries(book: Book, study: BookStudy): ReadingEntry[] {
+  return readingSlots(book, study)
+    .filter((entry) => !entry.hidden)
+    .map(({ wordId, position }) => ({ wordId, position }));
 }
 
 export function getTodayReading(
@@ -253,11 +280,8 @@ export function updateReadingProgress(
   const existing = getTodayReading(data.dailyReading, planId, day);
   const startVisibleIndex =
     existing?.startVisibleIndex ??
-    (study.lastActivityAt ? study.lastVisibleIndex : -1);
-  const wordsRead = Math.max(
-    existing?.wordsRead ?? 0,
-    Math.max(0, safeVisibleIndex - startVisibleIndex)
-  );
+    (study.lastActivityAt ? study.lastVisibleIndex : 0);
+  const wordsRead = Math.max(0, safeVisibleIndex - startVisibleIndex);
   const plan = getPlan(data, planId);
 
   return {
@@ -311,6 +335,31 @@ export function updateWordStatus(
   };
 }
 
+export function markWordKnown(
+  data: AppData,
+  wordId: string,
+  planId = data.activePlanId
+): AppData {
+  const study = data.books[planId];
+  if (!study) return data;
+
+  return {
+    ...data,
+    books: {
+      ...data.books,
+      [planId]: {
+        ...study,
+        progress: {
+          ...study.progress,
+          [wordId]: { status: "familiar", updatedAt: new Date().toISOString() }
+        },
+        lastActivityAt: new Date().toISOString()
+      }
+    },
+    updatedAt: new Date().toISOString()
+  };
+}
+
 export function hardDeleteWord(
   data: AppData,
   wordId: string,
@@ -320,7 +369,6 @@ export function hardDeleteWord(
   if (!study) return data;
   const progress = { ...study.progress };
   delete progress[wordId];
-  const queue = study.queue.filter((id) => id !== wordId);
   return {
     ...data,
     books: {
@@ -328,7 +376,7 @@ export function hardDeleteWord(
       [planId]: {
         ...study,
         progress,
-        queue,
+        queue: study.queue,
         hardDeletedIds: Array.from(
           new Set([...(study.hardDeletedIds ?? []), wordId])
         ),

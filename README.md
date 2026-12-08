@@ -1,10 +1,11 @@
-# 拾词 · 列表背单词
+# 佳词 · JiaWords
 
 一个本地优先的网页/PWA 背单词工具。它使用整本书的虚拟长列表，不需要翻页；滚动位置就是当天的阅读进度。
 
 ## 当前功能
 
-- 15 个 COCA 词频台阶，每个台阶严格 1,000 词，共 15,000 词
+- 22 个词库：COCA 1K–15K、CET-4、CET-6、IELTS、TOEFL、GRE、AWL、AVL
+- 共享 18,665 条唯一词条，考试词库复用同一条音标和释义，避免重复打包
 - 词库与学习计划分离；同一本词库可以建立多个独立计划
 - 学习计划支持切换、新建、选择词库和删除
 - 默认阅读模式：释义常显
@@ -58,7 +59,7 @@ shici.vocabulary.data.v5
 ```text
 src/
   components/       页面与交互组件
-  data/books.json   15 x 1,000 词 COCA 分级数据
+  data/books.json   共享词条目录 + COCA/考试/学术词库引用
   lib/study.ts      轮次、长列表顺序、滚动进度、持久化和备份逻辑
   types.ts          数据模型
 scripts/
