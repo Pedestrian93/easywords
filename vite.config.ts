@@ -2,7 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+const basePath = process.env.VITE_BASE_PATH || "/";
+
 export default defineConfig({
+  base: basePath,
   plugins: [
     react(),
     VitePWA({
@@ -16,23 +19,23 @@ export default defineConfig({
         background_color: "#f5f5f7",
         display: "standalone",
         orientation: "any",
-        start_url: "/",
-        scope: "/",
+        start_url: basePath,
+        scope: basePath,
         lang: "zh-CN",
         categories: ["education", "productivity"],
         icons: [
           {
-            src: "/pwa-192x192.png",
+            src: `${basePath}pwa-192x192.png`,
             sizes: "192x192",
             type: "image/png"
           },
           {
-            src: "/pwa-512x512.png",
+            src: `${basePath}pwa-512x512.png`,
             sizes: "512x512",
             type: "image/png"
           },
           {
-            src: "/pwa-512x512.png",
+            src: `${basePath}pwa-512x512.png`,
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable"
