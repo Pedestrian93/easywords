@@ -22,7 +22,7 @@ import {
   readingEntries,
   statusOf
 } from "../lib/study";
-import { speakWord } from "../lib/utils";
+import { playWordPronunciation } from "../lib/utils";
 
 interface LongListViewProps {
   book: Book;
@@ -427,7 +427,7 @@ export function LongListView({
                         title="播放美音"
                         onClick={(event) => {
                           event.stopPropagation();
-                          speakWord(word.word);
+                          playWordPronunciation(word.word);
                         }}
                       >
                         <Volume2 size={15} />

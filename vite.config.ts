@@ -45,7 +45,25 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,json,woff2}"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        navigateFallback: "index.html"
+        navigateFallback: "index.html",
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) =>
+              url.origin === "https://dict.youdao.com" &&
+              url.pathname === "/dictvoice",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "word-pronunciation",
+              expiration: {
+                maxEntries: 2000,
+                maxAgeSeconds: 60 * 60 * 24 * 90
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          }
+        ]
       }
     })
   ]

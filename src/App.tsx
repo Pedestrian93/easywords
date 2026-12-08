@@ -10,6 +10,7 @@ import { PlansView } from "./components/PlansView";
 import { SettingsView } from "./components/SettingsView";
 import { Toast, type ToastState } from "./components/Toast";
 import { bookMap, getBook } from "./data";
+import { primeSpeechVoices } from "./lib/utils";
 import {
   STORAGE_KEY,
   activeWordIds,
@@ -154,6 +155,10 @@ function App() {
     };
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
     return () => window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+  }, []);
+
+  useEffect(() => {
+    primeSpeechVoices();
   }, []);
 
   useEffect(() => {

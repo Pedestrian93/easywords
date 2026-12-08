@@ -24,23 +24,17 @@ export function getGreeting(): string {
 }
 
 let speechRequest = 0;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let activeAudio: HTMLAudioElement | null = null;
 
-function waitForEnglishVoices(): Promise<SpeechSynthesisVoice[]> {
+export function primeSpeechVoices(): void {
+  if (!("speechSynthesis" in window)) return;
   const speech = window.speechSynthesis;
-  const current = speech.getVoices();
-  if (current.length) return Promise.resolve(current);
-
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      speech.removeEventListener("voiceschanged", finish);
-      resolve(speech.getVoices());
-    };
-    speech.addEventListener("voiceschanged", finish, { once: true });
-    window.setTimeout(finish, 500);
-  });
+  const refresh = () => {
+    cachedVoices = speech.getVoices();
+  };
+  refresh();
+  speech.addEventListener("voiceschanged", refresh);
 }
 
 function chooseEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
@@ -68,17 +62,16 @@ function chooseEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoic
   );
 }
 
-export async function speakWord(word: string): Promise<void> {
+export function speakWord(word: string): void {
   if (!("speechSynthesis" in window)) return;
   const request = ++speechRequest;
   const speech = window.speechSynthesis;
   speech.cancel();
 
-  const voices = await waitForEnglishVoices();
-  if (request !== speechRequest) return;
-
   const utterance = new SpeechSynthesisUtterance(word);
-  const voice = chooseEnglishVoice(voices);
+  const voice = chooseEnglishVoice(
+    cachedVoices.length ? cachedVoices : speech.getVoices()
+  );
   if (voice) utterance.voice = voice;
   utterance.lang = "en-US";
   utterance.rate = 0.92;
@@ -89,9 +82,52 @@ export async function speakWord(word: string): Promise<void> {
   };
 
   if (speech.paused) speech.resume();
-  window.setTimeout(() => {
-    if (request === speechRequest) speech.speak(utterance);
-  }, 30);
+  // Safari/iOS PWA only permits speech while the click's user activation is alive.
+  if (request === speechRequest) speech.speak(utterance);
+}
+
+export function playWordPronunciation(word: string): void {
+  const request = ++speechRequest;
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio.src = "";
+    activeAudio = null;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+  if (!navigator.onLine) {
+    speakWord(word);
+    return;
+  }
+
+  const audio = new Audio(
+    `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`
+  );
+  activeAudio = audio;
+  audio.preload = "auto";
+  let fellBack = false;
+  let timeout = 0;
+
+  const fallback = () => {
+    if (fellBack || request !== speechRequest) return;
+    fellBack = true;
+    window.clearTimeout(timeout);
+    speakWord(word);
+  };
+
+  audio.addEventListener("playing", () => window.clearTimeout(timeout), { once: true });
+  audio.addEventListener("error", fallback, { once: true });
+  audio.addEventListener(
+    "ended",
+    () => {
+      if (activeAudio === audio) activeAudio = null;
+    },
+    { once: true }
+  );
+  timeout = window.setTimeout(() => {
+    if (!audio.currentTime && request === speechRequest) fallback();
+  }, 3500);
+  void audio.play().catch(fallback);
 }
 
 export function moveInArray<T>(items: T[], from: number, to: number): T[] {
